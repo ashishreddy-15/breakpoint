@@ -148,7 +148,7 @@ function Workspace({ topic, mode }: { topic: Topic; mode: Mode }) {
                   setHints([...hints, hint]);
                 })}><CircleHelp size={17} />{hints.length ? 'Reveal next hint' : 'Reveal a hint'}</button>}
             </>}
-            {result && <div className={`feedback ${result.status === 'PASS' ? 'positive' : ''}`} role="status">
+            {result && <div className={`feedback ${result.status === 'PASS' ? 'positive' : 'warning'}`} role="status">
               <strong>{statuses[result.status]}</strong>
               {result.output && <pre className="runner-output">{result.output}</pre>}
             </div>}

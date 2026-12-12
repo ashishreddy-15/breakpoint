@@ -1,11 +1,12 @@
 import { StrictMode, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowRight, BookOpen, Braces, CodeXml, Coffee, LayoutGrid, LogOut, RotateCcw } from 'lucide-react';
+import { ArrowRight, BookOpen, LayoutGrid, LogOut, RotateCcw } from 'lucide-react';
 import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom';
 import { api, errorMessage, type Session } from './api';
 import { Home, Review, Skim, TrackPage } from './Pages';
 import Drill from './Drill';
 import { ErrorNotice, Loading, useResource } from './shared';
+import '@fontsource-variable/inter/index.css';
 import './style.css';
 
 function App() {
@@ -33,6 +34,7 @@ function App() {
 
   return (
     <div className="app-shell">
+      <a className="skip-link" href="#main">Skip to content</a>
       <aside className="sidebar">
         <Link className="brand" to="/"><Brand /></Link>
         <nav aria-label="Main navigation" className="main-nav">
@@ -46,7 +48,7 @@ function App() {
           <button className="icon-button" type="button" title="Sign out" aria-label="Sign out" disabled={signingOut} onClick={() => void signOut()}><LogOut size={18} /></button>
         </div>
       </aside>
-      <main id="main" className="main">
+      <main id="main" className="main" tabIndex={-1}>
         {actionError && <ErrorNotice message={actionError} />}
         <Routes>
           <Route path="/" element={<Home />} />
@@ -61,9 +63,14 @@ function App() {
   );
 }
 
+const brandIcon = new URL('./breakpoint.svg', import.meta.url).href;
+
 function Brand() {
   return (
-    <><span className="brand-icon"><Braces size={22} /></span><span>JVM Practice<span className="brand-lab"> Lab</span></span></>
+    <>
+      <img src={brandIcon} width="24" height="24" alt="" />
+      <span>breakpoint</span>
+    </>
   );
 }
 
@@ -104,17 +111,11 @@ function Auth({ onSuccess }: { onSuccess: (session: Session) => void }) {
 
   return (
     <main className="auth-shell">
-      <div className="auth-visual">
-        <div className="brand"><Brand /></div>
-        <div className="auth-message">
-          <div className="auth-glyph" aria-hidden><Coffee size={56} /><CodeXml size={68} /></div>
-          <h1>Practice Java.<br />Think like a backend engineer.</h1>
-          <p>Short Java and Spring Boot drills built around real production behavior.</p>
-        </div>
-      </div>
       <div className="auth-form-wrap">
-        <section className="panel auth-form" aria-labelledby="auth-title">
-          <h2 id="auth-title">{register ? 'Join the lab' : 'Sign in'}</h2>
+        <div className="brand"><Brand /></div>
+        <section className="auth-form" aria-labelledby="auth-title">
+          <h1 id="auth-title">{register ? 'Create your account' : 'Sign in'}</h1>
+          <p className="quiet">{register ? 'Use your invite code to get started.' : 'Practice Java and Spring Boot in short, hands-on drills.'}</p>
           {created && <p className="feedback positive" role="status">Account created. Sign in to start practicing.</p>}
           <form onSubmit={event => void submit(event)}>
             <label className="field">Username<input name="username" autoComplete="username" maxLength={64} required /></label>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, BookOpen, ChevronRight, CircleCheck, CodeXml, Leaf, Printer, RotateCcw } from 'lucide-react';
+import { ArrowRight, BookOpen, ChevronRight, CodeXml, Leaf, Printer, RotateCcw } from 'lucide-react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api, type Track } from './api';
 import { BackLink, CheatCard, dueLabel, drillUrl, ErrorNotice, Loading, PageTitle, ProgressBadge, useResource, type Mode } from './shared';
@@ -23,53 +23,54 @@ export function Home() {
 
   return (
     <>
-      <PageTitle title="Practice" description="Build fluency in Java and Spring Boot, one drill at a time." />
-      <div className="home-overview">
-        <section className="hero">
-          <div className="hero-content">
-            <div className="segmented mode-switch" role="group" aria-label="Practice mode">
-              <button type="button" aria-pressed={mode === 'guided'} onClick={() => setMode('guided')}>Guided</button>
-              <button type="button" aria-pressed={mode === 'interview'} onClick={() => setMode('interview')}>Interview</button>
-            </div>
-            <h2>{resume?.title ?? 'Ready to practice?'}</h2>
-            {resume && <p>{resume.summary}</p>}
-            {resume && <Link className="button hero-button" to={drillUrl(resume.id, mode)}>
-              {resume.status === 'IN_PROGRESS' ? 'Resume drill' : 'Start drill'} <ArrowRight size={17} />
-            </Link>}
+      <PageTitle title="Practice" action={
+        <div className="segmented" role="group" aria-label="Practice mode">
+          <button type="button" aria-pressed={mode === 'guided'} onClick={() => setMode('guided')}>Guided</button>
+          <button type="button" aria-pressed={mode === 'interview'} onClick={() => setMode('interview')}>Interview</button>
+        </div>
+      } />
+      {resume && (
+        <section className="next-drill" aria-label="Next drill">
+          <div className="next-drill-label">
+            {resume.status === 'IN_PROGRESS' ? 'Continue practice' : 'Next drill'}
+            <ChevronRight size={13} />
+            {tracks.data.find(track => track.topics.includes(resume))?.title}
           </div>
-          <div className="hero-art" aria-hidden><CodeXml /></div>
+          <h2>{resume.title}</h2>
+          <p>{resume.summary}</p>
+          <Link className="button primary" to={drillUrl(resume.id, mode)}>
+            {resume.status === 'IN_PROGRESS' ? 'Resume drill' : 'Start drill'} <ArrowRight size={15} />
+          </Link>
         </section>
-        <section className="panel progress-panel" aria-labelledby="progress-title">
-          <div className="progress-heading"><span className="track-icon"><CircleCheck size={20} /></span><h2 id="progress-title">Your progress</h2></div>
-          <p className="progress-total">{mastered}<span> / {topics.length}</span></p>
-          <p>Topics mastered</p>
-          {topics.length > 0 && <progress aria-label="Topics mastered" value={mastered} max={topics.length} />}
-          <Link className="overview-link" to="/review"><RotateCcw size={16} />{review.data ? `${due.length} due for review` : 'Review queue'} <ChevronRight size={16} /></Link>
-        </section>
-      </div>
+      )}
 
+      {review.error && <ErrorNotice message={review.error} retry={review.reload} expired={review.expired} />}
       {lead && <section className="panel due-banner">
         <span className="track-icon"><RotateCcw size={19} /></span>
-        <div><h2>Ready for review</h2><p>{lead.title}</p></div>
+        <div><h2>{due.length} due for review</h2><p>{lead.title}</p></div>
         <Link className="button secondary" to={drillUrl(lead.topicId, 'review')}>Start review <ArrowRight size={16} /></Link>
       </section>}
 
-      <div className="section-heading"><h2>Learning tracks</h2></div>
-      {tracks.data.length === 0 && <p className="panel empty">No learning tracks are available yet.</p>}
-      <div className="track-grid">{tracks.data.map(track => <TrackCard key={track.id} track={track} mode={mode} />)}</div>
+      <div className="section-heading">
+        <h2>Learning tracks</h2>
+        <span>{mastered} of {topics.length} topics mastered</span>
+      </div>
+      {tracks.data.length === 0
+        ? <p className="panel empty">No learning tracks are available yet.</p>
+        : <div className="row-list">{tracks.data.map(track => <TrackRow key={track.id} track={track} mode={mode} />)}</div>}
     </>
   );
 }
 
-function TrackCard({ track, mode }: { track: Track; mode: Mode }) {
+function TrackRow({ track, mode }: { track: Track; mode: Mode }) {
   const spring = track.topics[0]?.kind === 'SPRING';
   const count = track.topics.filter(topic => topic.status === 'MASTERED').length;
   return (
-    <Link className="panel track-card" to={`/tracks/${encodeURIComponent(track.id)}${mode === 'interview' ? '?mode=interview' : ''}`}>
-      <span className={`track-icon ${spring ? 'spring' : 'java'}`}>{spring ? <Leaf size={22} /> : <CodeXml size={22} />}</span>
+    <Link className="list-row track-row" to={`/tracks/${encodeURIComponent(track.id)}${mode === 'interview' ? '?mode=interview' : ''}`}>
+      <span className={`track-icon ${spring ? 'spring' : 'java'}`}>{spring ? <Leaf size={17} /> : <CodeXml size={17} />}</span>
       <h3>{track.title}</h3>
       <p>{count} of {track.topics.length} mastered</p>
-      <ChevronRight className="track-arrow" size={20} />
+      <ChevronRight className="quiet" size={17} />
     </Link>
   );
 }
@@ -87,15 +88,15 @@ export function TrackPage() {
     <>
       <BackLink to="/">Practice</BackLink>
       <PageTitle title={track.title} description={mode === 'interview' ? 'Interview mode starts at the drill and tracks elapsed time.' : undefined} />
-      {!track.topics.length && <p className="panel empty">No topics in this track yet.</p>}
-      <div className="item-list">{track.topics.map(topic => (
-        <Link className="panel topic-row" key={topic.id} to={drillUrl(topic.id, mode)}>
+      {!track.topics.length ? <p className="panel empty">No topics in this track yet.</p> : (
+        <div className="row-list">{track.topics.map(topic => (
+        <Link className="list-row topic-row" key={topic.id} to={drillUrl(topic.id, mode)}>
           <span className="track-icon">{topic.kind === 'SPRING' ? <Leaf size={21} /> : <CodeXml size={21} />}</span>
           <div><h2>{topic.title}</h2><p>{topic.summary}</p></div>
           <ProgressBadge status={topic.status} />
           <ChevronRight size={19} className="quiet" />
         </Link>
-      ))}</div>
+      ))}</div>)}
     </>
   );
 }
@@ -108,7 +109,7 @@ export function Review() {
       {review.error ? <ErrorNotice message={review.error} retry={review.reload} expired={review.expired} /> : !review.data ? <Loading /> : !review.data.length ? (
         <div className="panel empty"><RotateCcw size={27} /><h2>Your queue is clear</h2><p>Review topics appear here as you practice.</p><Link className="button secondary" to="/">Pick a drill</Link></div>
       ) : (
-        <div className="item-list">{review.data.map(item => <Link className="panel topic-row" key={item.topicId} to={drillUrl(item.topicId, 'review')}>
+        <div className="row-list">{review.data.map(item => <Link className="list-row topic-row" key={item.topicId} to={drillUrl(item.topicId, 'review')}>
           <span className="track-icon"><RotateCcw size={20} /></span>
           <div><h2>{item.title}</h2><p>{dueLabel(item.dueAt)}</p></div>
           <ChevronRight size={19} className="quiet" />

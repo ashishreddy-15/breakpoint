@@ -48,3 +48,7 @@ The worker handles guided, blank-slate and curveball submissions. The curveball 
 - `backend/src/main/resources/topics/` contains the versioned lesson and rubric JSON files.
 - `frontend/` contains the React and TypeScript interface. CodeMirror loads when a Java exercise needs it.
 - `runner/` contains the JDK/JUnit worker and trusted Java grading fixtures.
+
+## Interface design
+
+The [design guide](docs/design.md) documents Breakpoint’s visual tokens, screen patterns, accessibility requirements, and UI verification steps.
