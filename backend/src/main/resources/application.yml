@@ -1,0 +1,19 @@
+spring:
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/learning}
+    username: ${DATABASE_USER:learning}
+    password: ${DATABASE_PASSWORD:learning}
+  mvc:
+    problemdetails:
+      enabled: true
+server:
+  error:
+    include-message: never
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${SESSION_COOKIE_SECURE:false}
+learning:
+  invite-code: ${LEARNING_INVITE_CODE:}

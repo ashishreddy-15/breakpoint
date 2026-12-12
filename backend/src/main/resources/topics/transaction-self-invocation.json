@@ -1,0 +1,50 @@
+{
+  "id": "transaction-self-invocation",
+  "trackId": "spring-core",
+  "trackTitle": "Spring Core & Transactions",
+  "title": "The transaction that never starts",
+  "summary": "Find a Spring proxy bypass in a batch import service.",
+  "kind": "SPRING",
+  "cheatCard": {
+    "rule": "In Spring’s default proxy mode, transaction advice runs when the call crosses the proxy. A call on this stays inside the target object.",
+    "syntax": "@Transactional\npublic void saveBatch() { … }",
+    "traps": [
+      "Calling an annotated method through this bypasses transaction advice on that method.",
+      "Repository calls may have transactions of their own. That still does not make the whole batch operation atomic."
+    ],
+    "oneLiner": "Move the transaction boundary to a method called through a Spring proxy, such as a public method on a separate injected bean."
+  },
+  "warmup": {
+    "prompt": "Assume runImport is called with no active transaction. Does saveBatch's annotation start one?",
+    "snippet": "@Service\nclass ImportService {\n    public void runImport() {\n        this.saveBatch();\n    }\n\n    @Transactional\n    public void saveBatch() {\n        repository.saveAll(loadRows());\n    }\n}",
+    "options": [
+      "Yes, because saveBatch is public.",
+      "No, because this.saveBatch() bypasses the proxy.",
+      "Yes, because the class has @Service."
+    ],
+    "answer": 1,
+    "feedback": "The call stays inside the target bean, so the transaction interceptor never sees it."
+  },
+  "drill": {
+    "prompt": "The entire batch must commit or roll back together. Which change makes saveBatch’s annotation effective in default proxy mode?",
+    "snippet": "@Service\nclass ImportService {\n    public void runImport() {\n        this.saveBatch();\n    }\n\n    @Transactional\n    public void saveBatch() {\n        repository.saveAll(loadRows());\n    }\n}",
+    "options": [
+      "Add rollbackFor = Exception.class to saveBatch and keep the self-call.",
+      "Call saveBatch on a new ImportService created with new.",
+      "Move saveBatch to a separate Spring bean and call it through the injected bean."
+    ],
+    "answer": 2,
+    "hints": [
+      "Follow the call to the annotated method. Does it cross a Spring proxy?",
+      "Put the annotated method on a separate injected Spring bean."
+    ]
+  },
+  "defense": {
+    "prompt": "Why did the original annotation fail, and why does the injected-bean call fix it?",
+    "rubric": [
+      "Spring intercepts calls that cross the transactional proxy.",
+      "The original this.saveBatch() call invokes the target directly and skips transaction advice.",
+      "An external call through the injected bean’s proxy lets the interceptor open or join the transaction."
+    ]
+  }
+}

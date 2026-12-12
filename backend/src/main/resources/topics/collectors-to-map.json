@@ -1,0 +1,47 @@
+{
+  "id": "collectors-to-map",
+  "trackId": "modern-java",
+  "trackTitle": "Modern Java & Streams",
+  "title": "Duplicate keys in Collectors.toMap",
+  "summary": "Turn incoming names into counts without crashing on repeated keys.",
+  "kind": "JAVA",
+  "cheatCard": {
+    "rule": "The two-argument toMap collector rejects duplicate keys. Supply a merge function to resolve collisions.",
+    "syntax": "Collectors.toMap(Function.identity(), name -> 1, Integer::sum)",
+    "traps": [
+      "Repeated keys throw IllegalStateException when no merge function is supplied.",
+      "Use the four-argument overload and LinkedHashMap::new when encounter order is part of the contract."
+    ],
+    "oneLiner": "The value mapper produces one per occurrence, and the merge function adds counts for repeated keys."
+  },
+  "warmup": {
+    "prompt": "What happens when the input is List.of(\"Ana\", \"Jo\", \"Ana\")?",
+    "snippet": "names.stream().collect(Collectors.toMap(name -> name, name -> 1));",
+    "options": [
+      "It returns {Ana=2, Jo=1}.",
+      "It keeps the last value for Ana.",
+      "It throws IllegalStateException."
+    ],
+    "answer": 2,
+    "feedback": "The default collector throws on duplicate keys because it has no merge function."
+  },
+  "drill": {
+    "prompt": "Implement combine using Collectors.toMap. Return one entry per distinct name with its occurrence count. An empty list returns an empty map.",
+    "guidedCode": "import java.util.List;\nimport java.util.Map;\nimport java.util.stream.Collectors;\n\npublic class Solution {\n    public static Map<String, Integer> combine(List<String> names) {\n        return names.stream().collect(\n            Collectors.toMap(name -> name, name -> 1)\n        );\n    }\n}",
+    "blankCode": "import java.util.List;\nimport java.util.Map;\n\npublic class Solution {\n    public static Map<String, Integer> combine(List<String> names) {\n        // Write your implementation here.\n    }\n}",
+    "curveballPrompt": "Build the same counts, and make the returned map iterate keys in the order they first appeared in the input.",
+    "curveballCode": "import java.util.List;\nimport java.util.Map;\n\npublic class Solution {\n    public static Map<String, Integer> combine(List<String> names) {\n        // Write your implementation here.\n    }\n}",
+    "hints": [
+      "A collision needs a rule for combining the old count with the new count.",
+      "Use Integer::sum as the third toMap argument. To preserve first-seen order, add LinkedHashMap::new as the fourth argument."
+    ]
+  },
+  "defense": {
+    "prompt": "What happens on a duplicate key, and what controls the order of keys when order matters?",
+    "rubric": [
+      "The two-argument collector throws IllegalStateException on a duplicate key.",
+      "The merge function adds the existing count and the new value for that key.",
+      "The four-argument overload can use LinkedHashMap::new to preserve first-seen order for the sequential stream."
+    ]
+  }
+}
